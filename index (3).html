@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Barcode Scanner</title>
+<!-- ZXing Library (FREE - No License Required) -->
+<script src="https://unpkg.com/@zxing/library@latest"></script>
+<style>
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background:#0f0f15;
+  color:white;
+  text-align:center;
+}
+h1 { margin-top:20px; }
+#camera-container {
+  width:100%;
+  max-width:600px;
+  margin:20px auto;
+  position:relative;
+  border:2px solid #333;
+  border-radius:12px;
+  overflow:hidden;
+}
+video {
+  width:100%;
+}
+.controls {
+  margin:20px;
+}
+button {
+  padding:12px 20px;
+  margin:5px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+}
+.start { background:#4caf50; color:white; }
+.stop { background:#f44336; color:white; }
+.clear { background:#555; color:white; }
+#results {
+  max-width:600px;
+  margin:20px auto;
+  text-align:left;
+}
+.result-item {
+  background:#1c1c25;
+  padding:10px;
+  border-radius:8px;
+  margin-bottom:10px;
+  word-break:break-all;
+}
+</style>
+</head>
+<body>
+<h1>Free Barcode Scanner</h1>
+<div id="camera-container">
+  <video id="video"></video>
+</div>
+<div class="controls">
+  <button class="start" onclick="startScanner()">Start Scanning</button>
+  <button class="stop" onclick="stopScanner()">Stop</button>
+  <button class="clear" onclick="clearResults()">Clear</button>
+</div>
+<div id="results"></div>
+<script>
+let codeReader = null;
+let selectedDeviceId = null;
+let isScanning = false;
+let scannedSet = new Set();
+async function startScanner() {
+  try {
+    codeReader = new ZXing.BrowserMultiFormatReader();
+    const devices = await codeReader.listVideoInputDevices();
+    if (devices.length === 0) {
+      alert("No camera found");
+      return;
+    }
+    selectedDeviceId = devices[0].deviceId;
+    codeReader.decodeFromVideoDevice(
+      selectedDeviceId,
+      'video',
+      (result, err) => {
+        if (result) {
+          const text = result.text;
+          const format = result.getBarcodeFormat();
+          if (!scannedSet.has(text)) {
+            scannedSet.add(text);
+            addResult(text, format);
+          }
+        }
+      }
+    );
+    isScanning = true;
+  } catch (error) {
+    console.error(error);
+    alert("Camera start failed: " + error);
+  }
+}
+function stopScanner() {
+  if (codeReader) {
+    codeReader.reset();
+  }
+  isScanning = false;
+}
+function clearResults() {
+  scannedSet.clear();
+  document.getElementById("results").innerHTML = "";
+}
+function addResult(text, format) {
+  const container = document.getElementById("results");
+  const div = document.createElement("div");
+  div.className = "result-item";
+  div.innerHTML = `
+    <strong>Format:</strong> ${format}<br>
+    <strong>Data:</strong> ${text}
+  `;
+  container.prepend(div);
+}
+</script>
+</body>
+</html>
